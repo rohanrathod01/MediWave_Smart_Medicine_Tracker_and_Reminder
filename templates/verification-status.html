@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verification Status - HealthConnect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#2563EB',
+                        'accent-teal': '#0D9488',
+                        'accent-green': '#10B981',
+                        'accent-orange': '#F59E0B',
+                        'accent-red': '#EF4444',
+                        'secondary-gray': '#4B5563',
+                        'bg-light': '#F0F9FF',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-bg-light font-sans text-gray-800 min-h-screen">
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center">
+                        <svg class="h-6 w-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2v16z"/>
+                        </svg>
+                        <span class="ml-2 text-xl font-bold text-gray-900">HealthConnect</span>
+                    </a>
+                </div>
+                <div class="flex space-x-4" id="nav-links">
+                    <!-- Navigation links will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="bg-white rounded-xl shadow-lg p-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Doctor Verification Status</h1>
+            <p class="text-secondary-gray mb-8">Track your verification process and requirements</p>
+
+            <div id="verification-container" class="space-y-6">
+                <div class="text-center py-10 text-primary animate-pulse">Loading verification status...</div>
+            </div>
+
+            <!-- Upload Certificate Section (for pending upload) -->
+            <div id="upload-section" class="hidden mt-8 border-t pt-8">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">Upload Your Certificate</h2>
+                <p class="text-secondary-gray mb-6">
+                    Please upload your medical degree certificate or license for verification. 
+                    This helps us ensure only qualified doctors join our platform.
+                </p>
+
+                <div id="upload-area" class="upload-area border-2 border-dashed border-gray-300 rounded-lg p-8 text-center transition-colors hover:border-primary">
+                    <svg class="h-12 w-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                    </svg>
+                    <p class="text-lg font-medium text-gray-700 mb-2">Upload Certificate</p>
+                    <p class="text-sm text-secondary-gray mb-4">
+                        Drag and drop your file here, or click to browse
+                    </p>
+                    <p class="text-xs text-secondary-gray">
+                        Supported formats: PDF, PNG, JPG, DOC (Max 16MB)
+                    </p>
+                    <input type="file" id="certificate" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" class="hidden">
+                    <button type="button" onclick="document.getElementById('certificate').click()" 
+                        class="mt-4 bg-primary text-white hover:bg-blue-700 transition-colors py-2 px-4 rounded-lg font-semibold text-sm">
+                        Choose File
+                    </button>
+                </div>
+
+                <div id="file-info" class="hidden mt-4 p-4 bg-green-50 rounded-lg">
+                    <div class="flex items-center">
+                        <svg class="h-5 w-5 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span id="file-name" class="text-sm font-medium text-green-800"></span>
+                    </div>
+                </div>
+
+                <div id="upload-progress" class="hidden mt-4">
+                    <div class="flex justify-between text-sm text-secondary-gray mb-2">
+                        <span>Uploading...</span>
+                        <span id="progress-percentage">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div id="progress-bar" class="bg-primary h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Additional Information Section (if required) -->
+            <div id="additional-info-section" class="hidden mt-8 border-t pt-8">
+                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6">
+                    <div class="flex items-center mb-4">
+                        <svg class="h-6 w-6 text-yellow-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.35 16.5c-.77.833.192 2.5 1.732 2.5z"/>
+                        </svg>
+                        <h3 class="text-lg font-semibold text-yellow-800">Additional Information Required</h3>
+                    </div>
+                    <p class="text-yellow-700 mb-4" id="additional-info-text"></p>
+                    <button onclick="uploadAdditionalDocuments()" 
+                        class="bg-yellow-600 text-white hover:bg-yellow-700 transition-colors py-2 px-4 rounded-lg font-semibold text-sm">
+                        Upload Additional Documents
+                    </button>
+                </div>
+            </div>
+
+            <!-- Contact Support Section -->
+            <div class="mt-8 border-t pt-8">
+                <div class="bg-blue-50 rounded-lg p-6">
+                    <h3 class="text-lg font-semibold text-blue-900 mb-2">Need Help with Verification?</h3>
+                    <p class="text-blue-700 mb-4">
+                        If you're experiencing issues with the verification process or have questions about required documents, 
+                        our support team is here to help.
+                    </p>
+                    <div class="flex space-x-4">
+                        <a href="mailto:support@healthconnect.com" 
+                            class="bg-primary text-white hover:bg-blue-700 transition-colors py-2 px-4 rounded-lg font-semibold text-sm">
+                            Contact Support
+                        </a>
+                        <a href="/doctor-dashboard" 
+                            class="border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors py-2 px-4 rounded-lg font-semibold text-sm">
+                            Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="message" class="mt-4 text-center text-sm font-medium hidden"></div>
+    </main>
+
+    <script>
+        const API_BASE_URL = 'http://127.0.0.1:5000/api';
+        let currentUser = null;
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            const userData = localStorage.getItem('currentUser');
+            if (userData) {
+                currentUser = JSON.parse(userData);
+                if (currentUser.role !== 'doctor') {
+                    window.location.href = '/patient-dashboard';
+                    return;
+                }
+                updateNavigation();
+                loadVerificationStatus();
+                setupFileUpload();
+            } else {
+                window.location.href = '/login';
+            }
+        });
+
+        function updateNavigation() {
+            const navLinks = document.getElementById('nav-links');
+            if (currentUser) {
+                navLinks.innerHTML = `
+                    <span class="text-secondary-gray py-2 px-3 text-sm font-medium">Dr. ${currentUser.full_name}</span>
+                    <a href="/doctor-dashboard" 
+                       class="text-secondary-gray hover:text-primary transition-colors py-2 px-3 rounded-md text-sm font-medium">
+                        Dashboard
+                    </a>
+                    <button onclick="handleLogout()" 
+                        class="text-secondary-gray hover:text-primary transition-colors py-2 px-3 rounded-md text-sm font-medium">
+                        Logout
+                    </button>
+                `;
+            }
+        }
+
+        function handleLogout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = '/';
+        }
+
+        async function loadVerificationStatus() {
+            const container = document.getElementById('verification-container');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/verification-status/${currentUser.id}`);
+                const statusData = await response.json();
+                
+                if (response.ok) {
+                    renderVerificationStatus(statusData);
+                } else {
+                    container.innerHTML = `
+                        <div class="text-center py-10 text-red-500">
+                            Failed to load verification status: ${statusData.error}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                container.innerHTML = `
+                    <div class="text-center py-10 text-red-500">
+                        Network error. Please check if the server is running.
+                    </div>
+                `;
+            }
+        }
+
+        function renderVerificationStatus(statusData) {
+            const container = document.getElementById('verification-container');
+            const uploadSection = document.getElementById('upload-section');
+            const additionalInfoSection = document.getElementById('additional-info-section');
+            
+            const statusConfig = {
+                'document_upload_pending': {
+                    title: 'Document Upload Required',
+                    description: 'Please upload your medical certificate or license to start the verification process.',
+                    icon: '📄',
+                    color: 'text-orange-500',
+                    bgColor: 'bg-orange-50',
+                    borderColor: 'border-orange-200',
+                    showUpload: true,
+                    showAdditionalInfo: false
+                },
+                'under_review': {
+                    title: 'Under Review',
+                    description: 'Your documents are being reviewed by our verification team. This process typically takes 24-48 hours.',
+                    icon: '⏳',
+                    color: 'text-blue-500',
+                    bgColor: 'bg-blue-50',
+                    borderColor: 'border-blue-200',
+                    showUpload: false,
+                    showAdditionalInfo: false
+                },
+                'more_info_required': {
+                    title: 'Additional Information Required',
+                    description: 'We need more information to complete your verification. Please check the details below.',
+                    icon: 'ℹ️',
+                    color: 'text-yellow-500',
+                    bgColor: 'bg-yellow-50',
+                    borderColor: 'border-yellow-200',
+                    showUpload: false,
+                    showAdditionalInfo: true
+                },
+                'verified': {
+                    title: 'Verified ✅',
+                    description: 'Your account has been successfully verified! You can now accept appointments on the platform.',
+                    icon: '✅',
+                    color: 'text-green-500',
+                    bgColor: 'bg-green-50',
+                    borderColor: 'border-green-200',
+                    showUpload: false,
+                    showAdditionalInfo: false
+                },
+                'rejected': {
+                    title: 'Verification Rejected',
+                    description: 'Your verification request was not approved. Please contact support for more information.',
+                    icon: '❌',
+                    color: 'text-red-500',
+                    bgColor: 'bg-red-50',
+                    borderColor: 'border-red-200',
+                    showUpload: false,
+                    showAdditionalInfo: false
+                }
+            };
+
+            const config = statusConfig[statusData.verification_status] || statusConfig['under_review'];
+            
+            let verificationDetails = '';
+            if (statusData.verification_results) {
+                const results = statusData.verification_results;
+                verificationDetails = `
+                    <div class="mt-6">
+                        <h4 class="font-semibold text-gray-900 mb-3">Verification Details</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                            ${results.license_valid !== undefined ? `
+                                <div class="flex items-center">
+                                    <span class="w-2 h-2 rounded-full ${results.license_valid ? 'bg-green-500' : 'bg-red-500'} mr-2"></span>
+                                    Medical License: ${results.license_valid ? 'Valid' : 'Not Found'}
+                                </div>
+                            ` : ''}
+                            ${results.degree_valid !== undefined ? `
+                                <div class="flex items-center">
+                                    <span class="w-2 h-2 rounded-full ${results.degree_valid ? 'bg-green-500' : 'bg-red-500'} mr-2"></span>
+                                    Degree Certificate: ${results.degree_valid ? 'Valid' : 'Not Found'}
+                                </div>
+                            ` : ''}
+                            ${results.name_match !== undefined ? `
+                                <div class="flex items-center">
+                                    <span class="w-2 h-2 rounded-full ${results.name_match ? 'bg-green-500' : 'bg-red-500'} mr-2"></span>
+                                    Name Match: ${results.name_match ? 'Confirmed' : 'Not Confirmed'}
+                                </div>
+                            ` : ''}
+                            ${results.confidence_score !== undefined ? `
+                                <div class="flex items-center">
+                                    <span class="w-2 h-2 rounded-full ${results.confidence_score >= 70 ? 'bg-green-500' : results.confidence_score >= 50 ? 'bg-yellow-500' : 'bg-red-500'} mr-2"></span>
+                                    Confidence Score: ${results.confidence_score}%
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = `
+                <div class="border ${config.borderColor} ${config.bgColor} rounded-xl p-6">
+                    <div class="flex items-center mb-4">
+                        <span class="text-3xl mr-4">${config.icon}</span>
+                        <div>
+                            <h2 class="text-2xl font-bold ${config.color}">${config.title}</h2>
+                            <p class="text-gray-700 mt-1">${config.description}</p>
+                        </div>
+                    </div>
+                    ${verificationDetails}
+                </div>
+
+                ${statusData.is_verified ? `
+                    <div class="bg-gradient-to-r from-green-400 to-accent-teal text-white rounded-xl p-6 text-center">
+                        <h3 class="text-xl font-bold mb-2">🎉 Congratulations!</h3>
+                        <p class="mb-4">Your account is now fully verified and active on HealthConnect.</p>
+                        <a href="/doctor-dashboard" 
+                           class="bg-white text-green-600 hover:bg-gray-100 transition-colors py-2 px-6 rounded-lg font-semibold inline-block">
+                            Go to Dashboard
+                        </a>
+                    </div>
+                ` : ''}
+            `;
+
+            // Show/hide sections based on status
+            uploadSection.classList.toggle('hidden', !config.showUpload);
+            additionalInfoSection.classList.toggle('hidden', !config.showAdditionalInfo);
+
+            // Set additional info text if needed
+            if (config.showAdditionalInfo && statusData.verification_notes) {
+                document.getElementById('additional-info-text').textContent = statusData.verification_notes;
+            }
+        }
+
+        function setupFileUpload() {
+            const uploadArea = document.getElementById('upload-area');
+            const fileInput = document.getElementById('certificate');
+            const fileInfo = document.getElementById('file-info');
+            const fileName = document.getElementById('file-name');
+            const uploadProgress = document.getElementById('upload-progress');
+            const progressBar = document.getElementById('progress-bar');
+            const progressPercentage = document.getElementById('progress-percentage');
+
+            // Drag and drop functionality
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, highlight, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, unhighlight, false);
+            });
+
+            function highlight() {
+                uploadArea.classList.add('border-primary', 'bg-blue-50');
+            }
+
+            function unhighlight() {
+                uploadArea.classList.remove('border-primary', 'bg-blue-50');
+            }
+
+            uploadArea.addEventListener('drop', handleDrop, false);
+
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                handleFiles(files);
+            }
+
+            fileInput.addEventListener('change', function() {
+                handleFiles(this.files);
+            });
+
+            function handleFiles(files) {
+                if (files.length > 0) {
+                    const file = files[0];
+                    if (validateFile(file)) {
+                        displayFileInfo(file);
+                        uploadFile(file);
+                    }
+                }
+            }
+
+            function validateFile(file) {
+                const validTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 
+                                   'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+                const maxSize = 16 * 1024 * 1024; // 16MB
+
+                if (!validTypes.includes(file.type)) {
+                    showMessage('Please upload a valid file (PDF, PNG, JPG, DOC)', 'error');
+                    return false;
+                }
+
+                if (file.size > maxSize) {
+                    showMessage('File size must be less than 16MB', 'error');
+                    return false;
+                }
+
+                return true;
+            }
+
+            function displayFileInfo(file) {
+                fileName.textContent = file.name;
+                fileInfo.classList.remove('hidden');
+            }
+
+            function uploadFile(file) {
+                const formData = new FormData();
+                formData.append('certificate', file);
+                formData.append('doctor_id', currentUser.id);
+
+                uploadProgress.classList.remove('hidden');
+                
+                const xhr = new XMLHttpRequest();
+                
+                xhr.upload.addEventListener('progress', function(e) {
+                    if (e.lengthComputable) {
+                        const percentComplete = (e.loaded / e.total) * 100;
+                        progressBar.style.width = percentComplete + '%';
+                        progressPercentage.textContent = Math.round(percentComplete) + '%';
+                    }
+                });
+
+                xhr.addEventListener('load', function() {
+                    if (xhr.status === 200) {
+                        const response = JSON.parse(xhr.responseText);
+                        showMessage(response.message, 'success');
+                        
+                        // Reload verification status
+                        setTimeout(() => {
+                            loadVerificationStatus();
+                        }, 2000);
+                    } else {
+                        const response = JSON.parse(xhr.responseText);
+                        showMessage(response.error || 'Upload failed', 'error');
+                    }
+                    uploadProgress.classList.add('hidden');
+                });
+
+                xhr.addEventListener('error', function() {
+                    showMessage('Upload failed. Please try again.', 'error');
+                    uploadProgress.classList.add('hidden');
+                });
+
+                xhr.open('POST', `${API_BASE_URL}/upload-certificate`);
+                xhr.send(formData);
+            }
+        }
+
+        function uploadAdditionalDocuments() {
+            // This would open a modal or redirect to a page for uploading additional documents
+            document.getElementById('certificate').click();
+        }
+
+        function showMessage(message, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = message;
+            messageDiv.className = `mt-4 text-center text-sm font-medium ${
+                type === 'success' ? 'text-green-600' : 'text-red-600'
+            }`;
+            messageDiv.classList.remove('hidden');
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    messageDiv.classList.add('hidden');
+                }, 5000);
+            }
+        }
+    </script>
+</body>
+</html>

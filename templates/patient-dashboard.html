@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Dashboard - MediWave</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#2563EB',
+                        'accent-teal': '#0D9488',
+                        'accent-green': '#10B981',
+                        'accent-orange': '#F59E0B',
+                        'accent-red': '#EF4444',
+                        'secondary-gray': '#4B5563',
+                        'bg-light': '#F0F9FF',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .status-scheduled { background-color: #2563EB; color: white; }
+        .status-completed { background-color: #10B981; color: white; }
+        .status-pending_acceptance { background-color: #F59E0B; color: white; }
+        .status-cancelled, .status-rejected { background-color: #EF4444; color: white; }
+    </style>
+</head>
+<body class="bg-bg-light font-sans text-gray-800">
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center">
+                        <svg class="h-6 w-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2v16z"/>
+                        </svg>
+                        <span class="ml-2 text-xl font-bold text-gray-900">MediWave</span>
+                    </a>
+                </div>
+                <div class="flex space-x-4">
+                    <span class="text-secondary-gray py-2 px-3 text-sm font-medium">
+                        Welcome, <span id="patient-name"></span>
+                    </span>
+                    <a href="/find-doctors" class="text-secondary-gray hover:text-primary transition-colors py-2 px-3 rounded-md text-sm font-medium">
+                        Find Doctors
+                    </a>
+                    <button onclick="handleLogout()" 
+                        class="text-secondary-gray hover:text-primary transition-colors py-2 px-3 rounded-md text-sm font-medium">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 mb-2">Patient Dashboard</h1>
+                <p class="text-secondary-gray">Manage your appointments, prescriptions, and health records</p>
+            </div>
+            <a href="/find-doctors" class="bg-primary text-white hover:bg-blue-700 transition-colors py-3 px-6 rounded-lg font-semibold shadow-md">
+                Find Doctors
+            </a>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-primary">
+                <p class="text-sm font-medium text-secondary-gray">Upcoming Appointments</p>
+                <p class="text-2xl font-bold text-gray-900" id="upcoming-count">0</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-yellow-500">
+                <p class="text-sm font-medium text-secondary-gray">Pending Approval</p>
+                <p class="text-2xl font-bold text-gray-900" id="pending-count">0</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-accent-teal">
+                <p class="text-sm font-medium text-secondary-gray">Active Prescriptions</p>
+                <p class="text-2xl font-bold text-gray-900" id="prescription-count">0</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-accent-green">
+                <p class="text-sm font-medium text-secondary-gray">Pending Reports</p>
+                <p class="text-2xl font-bold text-gray-900" id="reports-count">0</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Appointments Section -->
+            <div class="bg-white rounded-xl shadow-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-xl font-semibold text-gray-900">My Appointments & Requests</h2>
+                    <p class="text-sm text-secondary-gray">Review and track all appointments</p>
+                </div>
+                <div class="p-6">
+                    <div id="appointments-list" class="space-y-4">
+                        <div class="text-center py-10 text-primary animate-pulse">Loading appointments...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prescriptions and Reports Section -->
+            <div class="space-y-8">
+                <!-- Current Prescriptions -->
+                <div class="bg-white rounded-xl shadow-lg">
+                    <div class="px-6 py-4 border-b border-gray-200">
+                        <h2 class="text-xl font-semibold text-gray-900">Active Prescriptions</h2>
+                        <p class="text-sm text-secondary-gray">Your current medication schedule</p>
+                    </div>
+                    <div class="p-6">
+                        <div id="prescriptions-list" class="space-y-4">
+                            <div class="text-center py-10 text-secondary-gray">
+                                No active prescriptions.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Medical Reports -->
+                <div class="bg-white rounded-xl shadow-lg">
+                    <div class="px-6 py-4 border-b border-gray-200">
+                        <h2 class="text-xl font-semibold text-gray-900">Medical Reports</h2>
+                        <p class="text-sm text-secondary-gray">Requested and uploaded lab work</p>
+                    </div>
+                    <div class="p-6">
+                        <div id="reports-list" class="space-y-4">
+                            <div class="text-center py-10 text-secondary-gray">
+                                No medical reports requested yet.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Appointment Details Modal -->
+    <div id="appointment-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h2 class="text-xl font-semibold text-gray-900">Appointment Details</h2>
+                <button onclick="closeModal('appointment-modal')" class="text-gray-400 hover:text-gray-600">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-6">
+                <div id="appointment-details"></div>
+                <div id="prescription-details" class="mt-6"></div>
+                <div id="report-details" class="mt-6"></div>
+                <div class="mt-8 border-t pt-6">
+                    <button onclick="closeModal('appointment-modal')" 
+                        class="w-full bg-primary text-white hover:bg-blue-700 transition-colors py-3 px-4 rounded-lg font-semibold">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE_URL = 'http://127.0.0.1:5000/api';
+        let currentUser = null;
+
+        // --- Utility Functions ---
+
+        function getStatusText(status) {
+            const statusMap = {
+                'scheduled': 'Upcoming (Approved)',
+                'completed': 'Completed',
+                'cancelled': 'Cancelled',
+                'no-show': 'No Show',
+                'pending_acceptance': 'Pending Doctor Approval',
+                'rejected': 'Rejected'
+            };
+            return statusMap[status] || status;
+        }
+
+        function getStatusClass(status) {
+            return `status-${status.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+        }
+        
+        function formatDateTime(isoString) {
+            if (!isoString) return 'N/A';
+            const date = new Date(isoString.replace(' ', 'T'));
+            return date.toLocaleString('en-US', { 
+                year: 'numeric', month: 'short', day: 'numeric', 
+                hour: '2-digit', minute: '2-digit', hour12: true 
+            });
+        }
+        
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            return new Date(dateString).toLocaleDateString(undefined, options);
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // --- Core Data Fetching ---
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const userData = localStorage.getItem('currentUser');
+            if (userData) {
+                currentUser = JSON.parse(userData);
+                if (currentUser.role !== 'patient') {
+                    window.location.href = '/doctor-dashboard';
+                    return;
+                }
+                document.getElementById('patient-name').textContent = currentUser.full_name;
+                loadPatientData();
+                
+                // Refresh data every 2 minutes
+                setInterval(loadPatientData, 120000);
+            } else {
+                window.location.href = '/login';
+            }
+        });
+
+        function handleLogout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = '/';
+        }
+
+        async function loadPatientData() {
+            await Promise.all([
+                loadPatientAppointments(),
+                loadPatientPrescriptions(),
+                loadPatientReports()
+            ]);
+        }
+
+        async function loadPatientAppointments() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/appointments/patient/${currentUser.id}`);
+                const appointments = await response.json();
+                
+                if (response.ok) {
+                    renderAppointments(appointments);
+                    updateAppointmentStats(appointments);
+                } else {
+                    console.error('Failed to load appointments');
+                }
+            } catch (error) {
+                console.error('Network error. Please check if the server is running.', error);
+            }
+        }
+        
+        function updateAppointmentStats(appointments) {
+            const upcoming = appointments.filter(apt => apt.status === 'scheduled').length;
+            const pending = appointments.filter(apt => apt.status === 'pending_acceptance').length;
+            
+            document.getElementById('upcoming-count').textContent = upcoming;
+            document.getElementById('pending-count').textContent = pending;
+        }
+
+        function renderAppointments(appointments) {
+            const container = document.getElementById('appointments-list');
+            
+            if (appointments.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 text-secondary-gray">
+                        No appointment requests or upcoming appointments yet.
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = '';
+
+            appointments.forEach(appointment => {
+                const statusClass = getStatusClass(appointment.status);
+                const statusText = getStatusText(appointment.status);
+                
+                const displayTime = appointment.status === 'scheduled' 
+                    ? formatDateTime(appointment.scheduled_time) 
+                    : `${appointment.requested_date} at ${appointment.requested_time}`;
+                
+                const appointmentCard = document.createElement('div');
+                appointmentCard.className = `bg-gray-50 border border-gray-200 rounded-lg p-6`;
+                
+                appointmentCard.innerHTML = `
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+                        <div class="flex-1">
+                            <div class="flex items-center mb-3">
+                                <h3 class="text-lg font-semibold text-gray-900">Dr. ${appointment.doctor_name}</h3>
+                                <span class="ml-3 px-2 py-1 text-xs font-bold uppercase rounded-full ${statusClass}">
+                                    ${statusText}
+                                </span>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm mb-3">
+                                <div>
+                                    <span class="font-medium text-gray-700">Time:</span>
+                                    <span class="ml-2 text-primary">${displayTime}</span>
+                                </div>
+                                <div>
+                                    <span class="font-medium text-gray-700">Specialization:</span>
+                                    <span class="ml-2">${appointment.specialization}</span>
+                                </div>
+                                <div>
+                                    <span class="font-medium text-gray-700">Fee:</span>
+                                    <span class="ml-2">₹${appointment.consultation_fee?.toFixed(2) || '0.00'}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <span class="font-medium text-gray-700">Symptoms:</span>
+                                <p class="text-secondary-gray text-sm mt-1">${appointment.symptoms}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-4 lg:mt-0 lg:ml-6">
+                            <button onclick="viewAppointmentDetails('${appointment.id}')" 
+                                class="w-full bg-primary text-white hover:bg-blue-700 transition-colors py-2 px-4 rounded-lg font-semibold text-sm">
+                                View Details
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(appointmentCard);
+            });
+        }
+
+        // --- PRESCRIPTION LOGIC ---
+
+        async function loadPatientPrescriptions() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/patient/prescriptions/${currentUser.id}`);
+                const prescriptions = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('prescription-count').textContent = prescriptions.length;
+                    renderPrescriptions(prescriptions);
+                }
+            } catch (error) {
+                console.error('Failed to load prescriptions:', error);
+            }
+        }
+
+        function renderPrescriptions(prescriptions) {
+            const container = document.getElementById('prescriptions-list');
+            
+            if (prescriptions.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 text-secondary-gray">
+                        No active prescriptions.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            
+            prescriptions.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'bg-blue-50 border border-blue-200 rounded-lg p-4';
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <h4 class="font-semibold text-gray-900">${p.medicine_name} - ${p.dosage}</h4>
+                        <span class="text-xs bg-blue-200 text-blue-800 px-2 py-1 rounded-full">
+                            ${p.frequency}
+                        </span>
+                    </div>
+                    <div class="text-sm text-gray-600 space-y-1">
+                        <div class="flex justify-between">
+                            <span>Timing:</span>
+                            <span class="font-medium">${p.timing}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Duration:</span>
+                            <span class="font-medium">${p.duration}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Prescribed by:</span>
+                            <span class="font-medium">Dr. ${p.doctor_name}</span>
+                        </div>
+                    </div>
+                    ${p.instructions ? `
+                        <div class="mt-2 text-xs text-gray-500">
+                            <strong>Instructions:</strong> ${p.instructions}
+                        </div>
+                    ` : ''}
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+        
+        // --- REPORTS LOGIC ---
+
+        async function loadPatientReports() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/patient/reports/${currentUser.id}`);
+                const reports = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('reports-count').textContent = reports.length;
+                    renderReports(reports);
+                }
+            } catch (error) {
+                console.error('Failed to load reports:', error);
+            }
+        }
+        
+        function renderReports(reports) {
+            const container = document.getElementById('reports-list');
+            
+            if (reports.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 text-secondary-gray">
+                        No medical reports requested yet.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            
+            reports.forEach(report => {
+                const statusClass = report.status === 'uploaded' ? 'bg-green-100 text-green-800' : 
+                                  report.status === 'requested' ? 'bg-yellow-100 text-yellow-800' : 
+                                  'bg-gray-100 text-gray-800';
+                
+                const reportCard = document.createElement('div');
+                reportCard.className = 'bg-white border border-gray-200 rounded-lg p-4';
+                
+                reportCard.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <h4 class="font-semibold text-gray-900">${report.report_name} (${report.report_type})</h4>
+                        <span class="text-xs px-2 py-1 rounded-full ${statusClass}">
+                            ${report.status.charAt(0).toUpperCase() + report.status.slice(1)}
+                        </span>
+                    </div>
+                    <div class="text-sm text-gray-600 space-y-1">
+                        <div class="flex justify-between">
+                            <span>Requested by:</span>
+                            <span class="font-medium">Dr. ${report.doctor_name}</span>
+                        </div>
+                        ${report.due_date ? `
+                            <div class="flex justify-between">
+                                <span>Due Date:</span>
+                                <span class="font-medium">${formatDate(report.due_date)}</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="mt-3 flex justify-end">
+                        <button onclick="alert('Simulated upload for report: ${report.report_name}')" class="text-xs bg-accent-teal text-white px-3 py-1 rounded-lg hover:bg-teal-700 transition">
+                            Upload Report
+                        </button>
+                    </div>
+                `;
+                
+                container.appendChild(reportCard);
+            });
+        }
+
+        // --- MODAL LOGIC (Simplified since detailed data is not available on this endpoint) ---
+        
+        async function viewAppointmentDetails(appointmentId) {
+            alert('This feature is limited in this prototype. To see full records (diagnosis, prescriptions, reports), please check the Prescription and Report sections below on your dashboard.');
+        }
+
+    </script>
+</body>
+</html>

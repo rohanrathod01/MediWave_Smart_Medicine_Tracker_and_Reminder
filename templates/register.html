@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - MediWave</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#2563EB',
+                        'accent-teal': '#0D9488',
+                        'secondary-gray': '#4B5563',
+                        'bg-light': '#F0F9FF',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .doctor-fields { display: none; }
+        .role-doctor .doctor-fields { display: block; }
+        .upload-area {
+            border: 2px dashed #cbd5e0;
+            border-radius: 0.5rem;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        .upload-area.dragover {
+            border-color: #2563EB;
+            background-color: #eff6ff;
+        }
+    </style>
+</head>
+<body class="bg-bg-light font-sans text-gray-800 min-h-screen flex items-center justify-center py-8">
+    <div class="max-w-2xl w-full bg-white p-8 rounded-xl shadow-lg">
+        <div class="text-center mb-8">
+            <a href="/" class="flex items-center justify-center mb-6">
+                <svg class="h-8 w-8 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2v16z"/>
+                </svg>
+                <span class="ml-2 text-2xl font-bold text-gray-900">MediWave</span>
+            </a>
+            <h1 class="text-3xl font-bold text-gray-900">Create Your Account</h1>
+            <p class="text-secondary-gray mt-2">Join our healthcare community</p>
+        </div>
+
+        <form id="register-form" class="space-y-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">I am registering as a:</label>
+                <div class="flex space-x-4">
+                    <label class="flex items-center space-x-2 p-3 bg-bg-light rounded-lg border border-gray-300 cursor-pointer w-1/2">
+                        <input type="radio" name="role" value="patient" checked class="text-primary focus:ring-primary">
+                        <span class="text-sm font-medium">Patient</span>
+                    </label>
+                    <label class="flex items-center space-x-2 p-3 bg-bg-light rounded-lg border border-gray-300 cursor-pointer w-1/2">
+                        <input type="radio" name="role" value="doctor" class="text-primary focus:ring-primary">
+                        <span class="text-sm font-medium">Doctor</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="full_name" class="block text-sm font-medium text-gray-700 mb-2">Full Name *</label>
+                    <input type="text" id="full_name" required 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition-colors"
+                        placeholder="Enter your full name">
+                </div>
+
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email Address *</label>
+                    <input type="email" id="email" required 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition-colors"
+                        placeholder="Enter your email">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-2">Password *</label>
+                    <input type="password" id="password" required 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition-colors"
+                        placeholder="Create a password (min 6 characters)">
+                </div>
+
+                <div>
+                    <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">Phone Number *</label>
+                    <input type="tel" id="phone" required 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition-colors"
+                        placeholder="+91 98765 43210">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="city" class="block text-sm font-medium text-gray-700 mb-2">City *</label>
+                    <input type="text" id="city" required 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition-colors"
+                        placeholder="Enter your city">
+                </div>
+
+                <div>
+                    <label for="state" class="block text-sm font-medium text-gray-700 mb-2">State</label>
+                    <input type="text" id="state" 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition-colors"
+                        placeholder="Enter your state">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="age" class="block text-sm font-medium text-gray-700 mb-2">Age</label>
+                    <input type="number" id="age" min="1" max="120"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition-colors"
+                        placeholder="Your age">
+                </div>
+
+                <div>
+                    <label for="gender" class="block text-sm font-medium text-gray-700 mb-2">Gender</label>
+                    <select id="gender" 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition-colors">
+                        <option value="">Select Gender</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                        <option value="Prefer not to say">Prefer not to say</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Doctor Specific Fields -->
+            <div class="doctor-fields space-y-6">
+                <div class="border-t pt-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Professional Information</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="specialization" class="block text-sm font-medium text-gray-700 mb-2">Specialization *</label>
+                            <select id="specialization" required 
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition-colors">
+                                <option value="">Select Specialization</option>
+                                <option value="Cardiologist">Cardiologist</option>
+                                <option value="Pediatrician">Pediatrician</option>
+                                <option value="Orthopedic">Orthopedic</option>
+                                <option value="Dermatologist">Dermatologist</option>
+                                <option value="Neurologist">Neurologist</option>
+                                <option value="Gynecologist">Gynecologist</option>
+                                <option value="General Physician">General Physician</option>
+                                <option value="Dentist">Dentist</option>
+                                <option value="Psychiatrist">Psychiatrist</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="experience" class="block text-sm font-medium text-gray-700 mb-2">Experience (Years) *</label>
+                            <input type="number" id="experience" min="0" max="50" required
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition-colors"
+                                placeholder="Years of experience">
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <label for="qualifications" class="block text-sm font-medium text-gray-700 mb-2">Qualifications *</label>
+                        <input type="text" id="qualifications" required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition-colors"
+                            placeholder="e.g., MBBS, MD, MS, DM">
+                        <p class="text-xs text-secondary-gray mt-2">List your degrees and qualifications separated by commas</p>
+                    </div>
+
+                    <div class="mt-4">
+                        <label for="consultation_fee" class="block text-sm font-medium text-gray-700 mb-2">Consultation Fee (₹) *</label>
+                        <input type="number" id="consultation_fee" min="0" required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary transition-colors"
+                            placeholder="e.g., 500">
+                    </div>
+                </div>
+
+                <!-- Certificate Upload Section -->
+                <div class="border-t pt-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Professional Verification</h3>
+                    <p class="text-sm text-secondary-gray mb-4">
+                        Upload your medical degree certificate or license for verification. 
+                        This helps us ensure only qualified doctors join our platform.
+                    </p>
+
+                    <div id="upload-area" class="upload-area">
+                        <svg class="h-12 w-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                        <p class="text-lg font-medium text-gray-700 mb-2">Upload Certificate</p>
+                        <p class="text-sm text-secondary-gray mb-4">
+                            Drag and drop your file here, or click to browse
+                        </p>
+                        <p class="text-xs text-secondary-gray">
+                            Supported formats: PDF, PNG, JPG, DOC (Max 16MB)
+                        </p>
+                        <input type="file" id="certificate" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" 
+                            class="hidden">
+                        <button type="button" onclick="document.getElementById('certificate').click()" 
+                            class="mt-4 bg-primary text-white hover:bg-blue-700 transition-colors py-2 px-4 rounded-lg font-semibold text-sm">
+                            Choose File
+                        </button>
+                    </div>
+
+                    <div id="file-info" class="hidden mt-4 p-4 bg-green-50 rounded-lg">
+                        <div class="flex items-center">
+                            <svg class="h-5 w-5 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span id="file-name" class="text-sm font-medium text-green-800"></span>
+                        </div>
+                    </div>
+
+                    <div id="upload-progress" class="hidden mt-4">
+                        <div class="flex justify-between text-sm text-secondary-gray mb-2">
+                            <span>Uploading...</span>
+                            <span id="progress-percentage">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div id="progress-bar" class="bg-primary h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" id="submit-btn"
+                class="w-full bg-primary text-white hover:bg-blue-700 transition-colors py-3 px-4 rounded-lg font-semibold shadow-md">
+                Create Account
+            </button>
+        </form>
+
+        <div class="mt-6 text-center">
+            <p class="text-secondary-gray">
+                Already have an account? 
+                <a href="/login" class="text-primary hover:text-blue-700 font-semibold">Sign in here</a>
+            </p>
+        </div>
+
+        <div id="message" class="mt-4 text-center text-sm font-medium hidden"></div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://127.0.0.1:5000/api';
+        let currentUserId = null;
+
+        // Toggle doctor-specific fields
+        document.querySelectorAll('input[name="role"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const form = document.getElementById('register-form');
+                if (this.value === 'doctor') {
+                    form.classList.add('role-doctor');
+                    // Make doctor-specific fields required
+                    document.getElementById('specialization').required = true;
+                    document.getElementById('experience').required = true;
+                    document.getElementById('qualifications').required = true;
+                    document.getElementById('consultation_fee').required = true;
+                } else {
+                    form.classList.remove('role-doctor');
+                    // Remove required from doctor fields
+                    document.getElementById('specialization').required = false;
+                    document.getElementById('experience').required = false;
+                    document.getElementById('qualifications').required = false;
+                    document.getElementById('consultation_fee').required = false;
+                }
+            });
+        });
+
+        // File upload handling (same logic as verification-status.html)
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('certificate');
+        const fileInfo = document.getElementById('file-info');
+        const fileName = document.getElementById('file-name');
+        const uploadProgress = document.getElementById('upload-progress');
+        const progressBar = document.getElementById('progress-bar');
+        const progressPercentage = document.getElementById('progress-percentage');
+
+        // Drag and drop functionality
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+        });
+        function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+        ['dragenter', 'dragover'].forEach(eventName => { uploadArea.addEventListener(eventName, () => uploadArea.classList.add('dragover'), false); });
+        ['dragleave', 'drop'].forEach(eventName => { uploadArea.addEventListener(eventName, () => uploadArea.classList.remove('dragover'), false); });
+        uploadArea.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+
+        fileInput.addEventListener('change', function() {
+            handleFiles(this.files);
+        });
+
+        function validateFile(file) {
+            const validTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 
+                               'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+            const maxSize = 16 * 1024 * 1024; // 16MB
+
+            if (!validTypes.includes(file.type)) {
+                showMessage('Please upload a valid file (PDF, PNG, JPG, DOC)', 'error');
+                return false;
+            }
+            if (file.size > maxSize) {
+                showMessage('File size must be less than 16MB', 'error');
+                return false;
+            }
+            return true;
+        }
+
+        function displayFileInfo(file) {
+            fileName.textContent = file.name;
+            fileInfo.classList.remove('hidden');
+        }
+
+        function uploadFile(file) {
+            if (!currentUserId) {
+                showMessage('Please complete registration first, then upload certificate.', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('certificate', file);
+            formData.append('doctor_id', currentUserId);
+
+            uploadProgress.classList.remove('hidden');
+            
+            const xhr = new XMLHttpRequest();
+            
+            xhr.upload.addEventListener('progress', function(e) {
+                if (e.lengthComputable) {
+                    const percentComplete = (e.loaded / e.total) * 100;
+                    progressBar.style.width = percentComplete + '%';
+                    progressPercentage.textContent = Math.round(percentComplete) + '%';
+                }
+            });
+
+            xhr.addEventListener('load', function() {
+                if (xhr.status === 200) {
+                    const response = JSON.parse(xhr.responseText);
+                    showMessage(response.message, 'success');
+                    fileInfo.classList.add('bg-green-50', 'text-green-800');
+                    fileInfo.classList.remove('bg-blue-50', 'text-blue-800');
+                } else {
+                    const response = JSON.parse(xhr.responseText);
+                    showMessage(response.error || 'Upload failed', 'error');
+                }
+                uploadProgress.classList.add('hidden');
+            });
+
+            xhr.addEventListener('error', function() {
+                showMessage('Upload failed. Please try again.', 'error');
+                uploadProgress.classList.add('hidden');
+            });
+
+            xhr.open('POST', `${API_BASE_URL}/upload-certificate`);
+            xhr.send(formData);
+        }
+
+        function handleFiles(files) {
+            if (files.length > 0) {
+                const file = files[0];
+                if (validateFile(file)) {
+                    displayFileInfo(file);
+                    uploadFile(file);
+                }
+            }
+        }
+
+        document.getElementById('register-form').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            
+            const role = document.querySelector('input[name="role"]:checked').value;
+            const formData = {
+                full_name: document.getElementById('full_name').value,
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value,
+                phone: document.getElementById('phone').value,
+                city: document.getElementById('city').value,
+                state: document.getElementById('state').value,
+                age: document.getElementById('age').value,
+                gender: document.getElementById('gender').value,
+                role: role,
+                consultation_fee: 0 // Default for patient
+            };
+
+            // Add doctor-specific data
+            if (role === 'doctor') {
+                formData.specialization = document.getElementById('specialization').value;
+                formData.experience = parseInt(document.getElementById('experience').value);
+                formData.qualifications = document.getElementById('qualifications').value;
+                formData.consultation_fee = parseFloat(document.getElementById('consultation_fee').value);
+            }
+
+            const messageDiv = document.getElementById('message');
+            const submitBtn = document.getElementById('submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Creating Account...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    currentUserId = result.user_id;
+                    
+                    if (result.needs_verification) {
+                        showMessage('Account created! Please upload your certificate for verification.', 'success');
+                        // Scroll to certificate section
+                        document.querySelector('.doctor-fields .border-t.pt-6:last-child').scrollIntoView({ 
+                            behavior: 'smooth' 
+                        });
+                    } else {
+                        showMessage('Registration successful! Redirecting to login...', 'success');
+                        setTimeout(() => {
+                            window.location.href = '/login';
+                        }, 2000);
+                    }
+                } else {
+                    showMessage(result.error || 'Registration failed', 'error');
+                }
+            } catch (error) {
+                showMessage('Network error. Please check if the server is running.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Create Account';
+            }
+        });
+
+        function showMessage(message, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = message;
+            messageDiv.className = `mt-4 text-center text-sm font-medium ${
+                type === 'success' ? 'text-green-600' : 'text-red-600'
+            }`;
+            messageDiv.classList.remove('hidden');
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    messageDiv.classList.add('hidden');
+                }, 5000);
+            }
+        }
+
+        // Check URL parameters for role
+        const urlParams = new URLSearchParams(window.location.search);
+        const roleParam = urlParams.get('role');
+        if (roleParam === 'doctor') {
+            document.querySelector('input[value="doctor"]').click();
+        }
+    </script>
+</body>
+</html>

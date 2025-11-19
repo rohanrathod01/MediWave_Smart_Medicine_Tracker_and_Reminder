@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find Doctors - MediWave</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#2563EB',
+                        'accent-teal': '#0D9488',
+                        'secondary-gray': '#4B5563',
+                        'bg-light': '#F0F9FF',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-bg-light font-sans text-gray-800">
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center">
+                        <svg class="h-6 w-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2v16z"/>
+                        </svg>
+                        <span class="ml-2 text-xl font-bold text-gray-900">MediWave</span>
+                    </a>
+                </div>
+                <div class="flex space-x-4">
+                    <span class="text-secondary-gray py-2 px-3 text-sm font-medium">
+                        Welcome, <span id="patient-name">Guest</span>
+                    </span>
+                    <a href="/patient-dashboard" class="text-secondary-gray hover:text-primary transition-colors py-2 px-3 rounded-md text-sm font-medium">
+                        Dashboard
+                    </a>
+                    <button onclick="handleLogout()" 
+                        class="text-secondary-gray hover:text-primary transition-colors py-2 px-3 rounded-md text-sm font-medium">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <h1 class="text-3xl font-bold text-gray-900 mb-8">Find Verified Doctors</h1>
+        
+        <!-- Search and Filters -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label for="specialization" class="block text-sm font-medium text-gray-700 mb-2">Specialization</label>
+                    <select id="specialization" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary">
+                        <option value="">All Specializations</option>
+                        <option value="Cardiologist">Cardiologist</option>
+                        <option value="Pediatrician">Pediatrician</option>
+                        <option value="Orthopedic">Orthopedic</option>
+                        <option value="Dermatologist">Dermatologist</option>
+                        <option value="Neurologist">Neurologist</option>
+                        <option value="Gynecologist">Gynecologist</option>
+                        <option value="General Physician">General Physician</option>
+                        <option value="Dentist">Dentist</option>
+                        <option value="Psychiatrist">Psychiatrist</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="city" class="block text-sm font-medium text-gray-700 mb-2">City</label>
+                    <input type="text" id="city" placeholder="Enter city" 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary">
+                </div>
+                <div class="flex items-end">
+                    <button onclick="searchDoctors()" 
+                        class="w-full bg-primary text-white hover:bg-blue-700 transition-colors py-3 px-6 rounded-lg font-semibold shadow-md">
+                        Search Doctors
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <p id="doctor-count" class="text-secondary-gray mb-6"></p>
+        
+        <div id="doctors-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="col-span-3 text-center py-10 text-primary animate-pulse">Loading doctors...</div>
+        </div>
+    </main>
+
+    <script>
+        const API_BASE_URL = 'http://127.0.0.1:5000/api';
+        let currentUser = null;
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            const userData = localStorage.getItem('currentUser');
+            if (userData) {
+                currentUser = JSON.parse(userData);
+                // Ensure only patients can access this page or handle guest access
+                if (currentUser.role !== 'patient') {
+                    window.location.href = currentUser.role === 'admin' ? '/admin-dashboard' : '/doctor-dashboard';
+                    return;
+                }
+                document.getElementById('patient-name').textContent = currentUser.full_name;
+            } else {
+                // Allow guests to view, but booking requires login
+                document.getElementById('patient-name').textContent = 'Guest';
+                // You might hide the dashboard link for guests here
+            }
+            loadDoctors();
+        });
+
+        function handleLogout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = '/';
+        }
+
+        async function loadDoctors() {
+            const specialization = document.getElementById('specialization').value;
+            const city = document.getElementById('city').value;
+            
+            try {
+                const params = new URLSearchParams();
+                if (specialization) params.append('specialization', specialization);
+                if (city) params.append('city', city);
+                
+                const response = await fetch(`${API_BASE_URL}/doctors?${params.toString()}`);
+                const doctors = await response.json();
+                
+                renderDoctors(doctors);
+            } catch (error) {
+                document.getElementById('doctors-list').innerHTML = `
+                    <div class="col-span-3 text-center py-10 text-red-500">
+                        Could not load doctors. Check if server is running.
+                    </div>
+                `;
+            }
+        }
+
+        function renderDoctors(doctors) {
+            const container = document.getElementById('doctors-list');
+            const countElement = document.getElementById('doctor-count');
+            
+            container.innerHTML = '';
+            
+            if (doctors.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-3 text-center py-10 text-secondary-gray">
+                        No doctors found matching your criteria.
+                    </div>
+                `;
+                countElement.textContent = '0 doctors found';
+                return;
+            }
+
+            countElement.textContent = `${doctors.length} verified doctors found`;
+
+            doctors.forEach(doctor => {
+                const doctorCard = `
+                    <div class="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
+                        <div class="flex items-center mb-4">
+                            <div class="w-16 h-16 rounded-full bg-primary flex items-center justify-center text-white font-bold text-xl mr-4">
+                                ${doctor.full_name.split(' ').map(n => n[0]).join('')}
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">Dr. ${doctor.full_name}</h3>
+                                <p class="text-secondary-gray">${doctor.specialization}</p>
+                                <div class="flex items-center mt-1">
+                                    <span class="text-yellow-500">★</span>
+                                    <span class="ml-1 text-sm font-semibold">${doctor.rating?.toFixed(1) || '5.0'}</span>
+                                    <span class="mx-1">•</span>
+                                    <span class="text-sm text-secondary-gray">${doctor.experience} years exp.</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-2 text-sm text-secondary-gray mb-4">
+                            <div class="flex items-center">
+                                <svg class="h-4 w-4 mr-2 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                                ${doctor.city}${doctor.state ? ', ' + doctor.state : ''}
+                            </div>
+                            <div class="flex items-center">
+                                <svg class="h-4 w-4 mr-2 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/>
+                                </svg>
+                                ₹${doctor.consultation_fee || '0'} consultation fee
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <p class="text-sm text-secondary-gray line-clamp-2">${doctor.qualifications || 'Qualified medical professional'}</p>
+                        </div>
+                        
+                        <div class="flex space-x-3">
+                            <a href="/doctor-profile/${doctor.id}" 
+                                class="flex-1 bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors py-2 px-4 rounded-lg font-semibold text-sm text-center">
+                                View Profile
+                            </a>
+                            <a href="${currentUser ? `/book-appointment/${doctor.id}` : '/login'}" 
+                                class="flex-1 bg-primary text-white hover:bg-blue-700 transition-colors py-2 px-4 rounded-lg font-semibold text-sm text-center">
+                                ${currentUser ? 'Request Appointment' : 'Login to Book'}
+                            </a>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', doctorCard);
+            });
+        }
+
+        function searchDoctors() {
+            loadDoctors();
+        }
+
+        // Auto-search when filters change
+        document.getElementById('specialization').addEventListener('change', loadDoctors);
+        document.getElementById('city').addEventListener('input', debounce(loadDoctors, 500));
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard - MediWave</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#2563EB',
+                        'accent-teal': '#0D9488',
+                        'secondary-gray': '#4B5563',
+                        'bg-light': '#F0F9FF',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .status-scheduled { background-color: #2563EB; color: white; }
+        .status-completed { background-color: #10B981; color: white; }
+        .status-pending_acceptance { background-color: #F59E0B; color: white; }
+        .status-cancelled, .status-rejected { background-color: #EF4444; color: white; }
+        .queue-item {
+            transition: all 0.3s ease;
+        }
+        .queue-item:hover {
+            transform: translateY(4px);
+        }
+        .medicine-row {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-bg-light font-sans text-gray-800">
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center">
+                        <svg class="h-6 w-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2v16z"/>
+                        </svg>
+                        <span class="ml-2 text-xl font-bold text-gray-900">MediWave</span>
+                    </a>
+                </div>
+                <div class="flex space-x-4">
+                    <span class="text-secondary-gray py-2 px-3 text-sm font-medium">
+                        Welcome, Dr. <span id="doctor-name"></span>
+                    </span>
+                    <button onclick="handleLogout()" 
+                        class="text-secondary-gray hover:text-primary transition-colors py-2 px-3 rounded-md text-sm font-medium">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Dashboard Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Doctor Dashboard</h1>
+            <p class="text-secondary-gray">Manage your appointment requests and scheduled consultations</p>
+        </div>
+
+        <!-- Date Selector and Stats -->
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
+            <div class="lg:col-span-1">
+                <label for="appointment-date" class="block text-sm font-medium text-gray-700 mb-2">Select Consultation Date</label>
+                <input type="date" id="appointment-date" 
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary">
+            </div>
+            
+            <div class="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-primary">
+                    <p class="text-sm font-medium text-secondary-gray">Scheduled Today</p>
+                    <p class="text-2xl font-bold text-gray-900" id="scheduled-count">0</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-yellow-500">
+                    <p class="text-sm font-medium text-secondary-gray">Pending Approvals</p>
+                    <p class="text-2xl font-bold text-gray-900" id="pending-count">0</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-accent-teal">
+                    <p class="text-sm font-medium text-secondary-gray">Completed Today</p>
+                    <p class="text-2xl font-bold text-gray-900" id="completed-count">0</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
+            <!-- Pending Appointment Requests -->
+            <div class="xl:col-span-1">
+                <div class="bg-white rounded-xl shadow-lg">
+                    <div class="px-6 py-4 border-b border-gray-200 bg-yellow-50">
+                        <h2 class="text-xl font-semibold text-gray-900">New Appointment Requests</h2>
+                        <p class="text-sm text-secondary-gray">Awaiting your acceptance/rejection</p>
+                    </div>
+                    <div class="p-6">
+                        <div id="pending-appointments-list" class="space-y-4">
+                            <div class="text-center py-10 text-primary animate-pulse">Loading requests...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scheduled Appointments for Consultation -->
+            <div class="xl:col-span-2">
+                <div class="bg-white rounded-xl shadow-lg">
+                    <div class="px-6 py-4 border-b border-gray-200">
+                        <h2 class="text-xl font-semibold text-gray-900">Scheduled Consultations</h2>
+                        <p class="text-sm text-secondary-gray" id="queue-subtitle">Patients who have arrived for consultation today</p>
+                    </div>
+                    <div class="p-6">
+                        <!-- Dropdown to select the arrived patient -->
+                        <div class="mb-6 p-4 bg-blue-50 rounded-lg">
+                            <label for="arrived-patient-select" class="block text-sm font-bold text-blue-800 mb-2">Patient Arrived (Start Consultation)</label>
+                            <select id="arrived-patient-select" 
+                                class="w-full px-4 py-3 border border-blue-300 rounded-lg focus:ring-primary focus:border-primary">
+                                <option value="">--- Select Patient Name ---</option>
+                            </select>
+                            <p class="text-xs text-secondary-gray mt-2">Select a patient name from the schedule to load their details and start consultation.</p>
+                        </div>
+
+                        <!-- Consultation Button -->
+                        <div class="mt-4">
+                            <button id="start-consultation-btn" onclick="startConsultation()" disabled
+                                class="w-full bg-primary text-white hover:bg-blue-700 transition-colors py-3 px-4 rounded-lg font-semibold disabled:opacity-50">
+                                Start Consultation with Selected Patient
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Appointment Acceptance Modal -->
+    <div id="acceptance-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h2 class="text-xl font-semibold text-gray-900">Accept Appointment</h2>
+            </div>
+            <form id="acceptance-form" class="p-6 space-y-4">
+                <input type="hidden" id="accept-appointment-id">
+                <h3 class="font-semibold text-lg" id="patient-name-info"></h3>
+                <p class="text-sm text-secondary-gray" id="requested-time-info"></p>
+
+                <div>
+                    <label for="scheduled-time" class="block text-sm font-medium text-gray-700 mb-1">Final Scheduled Time *</label>
+                    <input type="datetime-local" id="scheduled-time" required 
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary">
+                </div>
+                
+                <div>
+                    <label for="consultation-fee" class="block text-sm font-medium text-gray-700 mb-1">Consultation Fee (₹) *</label>
+                    <input type="number" id="consultation-fee" required min="0" value="1000.00" step="100.00"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary">
+                </div>
+
+                <div class="flex space-x-4 pt-4">
+                    <button type="button" onclick="closeModal('acceptance-modal')" 
+                        class="flex-1 border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors py-2 px-4 rounded-lg font-semibold">
+                        Cancel
+                    </button>
+                    <button type="submit" 
+                        class="flex-1 bg-green-600 text-white hover:bg-green-700 transition-colors py-2 px-4 rounded-lg font-semibold">
+                        Accept & Schedule
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Consultation Modal (Detailed) -->
+    <div id="consultation-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-xl shadow-2xl max-w-7xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-primary text-white">
+                <h2 class="text-xl font-semibold">Patient Consultation & E-Prescription</h2>
+                <button onclick="closeModal('consultation-modal')" class="text-white hover:text-gray-200">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <form id="consultation-form">
+                <div class="p-6 grid grid-cols-3 gap-6">
+                    <!-- Left Column: Patient History -->
+                    <div class="col-span-1 space-y-4">
+                        <h3 class="text-lg font-bold text-gray-900 mb-3 border-b pb-2">Patient Details & History</h3>
+                        <div id="patient-details-card" class="bg-blue-50 p-4 rounded-lg text-sm">
+                            <p class="font-semibold text-blue-900" id="current-patient-name"></p>
+                            <p id="current-patient-info"></p>
+                        </div>
+                        
+                        <div id="past-appointments-history" class="bg-white p-4 rounded-lg border">
+                            <h4 class="font-semibold text-gray-800 mb-2">Past Diagnoses</h4>
+                            <div id="past-appointments-list" class="space-y-2 text-xs text-secondary-gray">No past records.</div>
+                        </div>
+
+                        <div id="prescriptions-history" class="bg-white p-4 rounded-lg border">
+                            <h4 class="font-semibold text-gray-800 mb-2">Existing Prescriptions</h4>
+                            <div id="prescriptions-list" class="space-y-2 text-xs text-secondary-gray">No existing prescriptions.</div>
+                        </div>
+
+                        <div id="pending-reports-history" class="bg-white p-4 rounded-lg border">
+                            <h4 class="font-semibold text-gray-800 mb-2">Pending Reports</h4>
+                            <div id="pending-reports-list" class="space-y-2 text-xs text-secondary-gray">No pending reports.</div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: New Diagnosis & Prescription -->
+                    <div class="col-span-2 space-y-6">
+                        <div class="bg-white p-4 rounded-xl shadow-md border-t-4 border-primary">
+                            <h3 class="text-xl font-bold text-gray-900 mb-3">Diagnosis & Notes *</h3>
+                            <textarea id="diagnosis" required 
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary"
+                                placeholder="Enter final diagnosis and key consultation notes..."
+                                rows="4"></textarea>
+                        </div>
+
+                        <!-- Prescription Section (Excel-like) -->
+                        <div class="border-t pt-4">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold text-gray-900">Medication Prescription (E-Prescription)</h3>
+                                <button type="button" onclick="addMedicineRow()" 
+                                    class="bg-green-600 text-white hover:bg-green-700 transition-colors py-2 px-4 rounded-lg font-semibold text-sm">
+                                    + Add Medicine
+                                </button>
+                            </div>
+                            
+                            <div class="bg-gray-50 rounded-lg p-2 overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200">
+                                    <thead>
+                                        <tr class="text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            <th class="p-2 text-left w-[20%]">Name *</th>
+                                            <th class="p-2 text-left w-[15%]">Dosage *</th>
+                                            <th class="p-2 text-left w-[15%]">Freq (Times/Day) *</th>
+                                            <th class="p-2 text-left w-[15%]">Timing *</th>
+                                            <th class="p-2 text-left w-[15%]">Duration *</th>
+                                            <th class="p-2 text-left w-[15%]">Instructions</th>
+                                            <th class="p-2 text-center w-[5%]">X</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="medicine-rows" class="divide-y divide-gray-200">
+                                        <!-- Rows added by JS -->
+                                    </tbody>
+                                </table>
+                                <p class="text-xs text-secondary-gray mt-2 ml-2">* Only rows with Medicine Name will be saved.</p>
+                            </div>
+                        </div>
+
+                        <!-- Report Requests Section -->
+                        <div class="border-t pt-4">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold text-gray-900">Request Medical Reports</h3>
+                                <button type="button" onclick="addReportRequest()" 
+                                    class="bg-purple-600 text-white hover:bg-purple-700 transition-colors py-2 px-4 rounded-lg font-semibold text-sm">
+                                    + Add Report
+                                </button>
+                            </div>
+                            
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <div id="report-requests" class="space-y-3">
+                                    <!-- Requests added by JS -->
+                                </div>
+                                <p class="text-xs text-secondary-gray mt-2">* Only rows with Report Name and Type will be saved.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end space-x-4 pt-6 border-t">
+                            <button type="button" onclick="closeModal('consultation-modal')" 
+                                class="border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors py-3 px-6 rounded-lg font-semibold">
+                                Cancel & Discard
+                            </button>
+                            <button type="submit" 
+                                class="bg-accent-teal text-white hover:bg-teal-700 transition-colors py-3 px-6 rounded-lg font-semibold">
+                                Complete Consultation & Save Records
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Acceptance Modal HTML is above in the main body (acceptance-modal) -->
+
+    <script>
+        const API_BASE_URL = 'http://127.0.0.1:5000/api';
+        let currentUser = null;
+        let currentAppointmentId = null;
+        let currentPatientId = null;
+        const todayDate = new Date().toISOString().split('T')[0];
+
+        // --- Utility Functions ---
+
+        function getStatusText(status) {
+            const statusMap = {
+                'scheduled': 'Scheduled',
+                'completed': 'Completed',
+                'cancelled': 'Cancelled',
+                'no-show': 'No Show',
+                'pending_acceptance': 'Pending Approval',
+                'rejected': 'Rejected'
+            };
+            return statusMap[status] || status;
+        }
+
+        function getStatusClass(status) {
+            return `status-${status.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+        }
+        
+        function formatDateTime(isoString) {
+            if (!isoString) return 'N/A';
+            // Handles both Date (YYYY-MM-DD) and DateTime (YYYY-MM-DD HH:MM:SS)
+            const date = new Date(isoString.replace(' ', 'T'));
+            return date.toLocaleString('en-US', { 
+                year: 'numeric', month: 'short', day: 'numeric', 
+                hour: '2-digit', minute: '2-digit', hour12: true 
+            });
+        }
+        
+        function formatTime(timeString) {
+            if (!timeString) return 'N/A';
+            const [hours, minutes] = timeString.split(':');
+            const hour = parseInt(hours);
+            const ampm = hour >= 12 ? 'PM' : 'AM';
+            const displayHour = hour % 12 || 12;
+            return `${displayHour}:${minutes} ${ampm}`;
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        // --- Core Data Fetching ---
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const userData = localStorage.getItem('currentUser');
+            if (userData) {
+                currentUser = JSON.parse(userData);
+                if (currentUser.role !== 'doctor' || !currentUser.is_verified) {
+                    // Redirect unverified doctors/non-doctors
+                    window.location.href = currentUser.is_verified ? '/patient-dashboard' : '/verification-status';
+                    return;
+                }
+                document.getElementById('doctor-name').textContent = currentUser.full_name;
+                
+                // Set initial date filter to today
+                document.getElementById('appointment-date').value = todayDate;
+                
+                loadAppointments();
+                loadPendingAppointments();
+                
+                // Add listeners
+                document.getElementById('appointment-date').addEventListener('change', loadAppointments);
+                document.getElementById('arrived-patient-select').addEventListener('change', toggleConsultationButton);
+            } else {
+                window.location.href = '/login';
+            }
+        });
+
+        function handleLogout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = '/';
+        }
+
+        // --- PENDING APPOINTMENTS LOGIC ---
+
+        async function loadPendingAppointments() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/doctor/pending_appointments/${currentUser.id}`);
+                const pendingList = await response.json();
+                
+                document.getElementById('pending-count').textContent = pendingList.length;
+                renderPendingAppointments(pendingList);
+
+            } catch (error) {
+                console.error('Failed to load pending appointments:', error);
+                document.getElementById('pending-appointments-list').innerHTML = `<p class="text-red-500">Error loading requests.</p>`;
+            }
+        }
+
+        function renderPendingAppointments(requests) {
+            const container = document.getElementById('pending-appointments-list');
+            
+            if (requests.length === 0) {
+                container.innerHTML = '<p class="text-secondary-gray py-4 text-center">No new appointment requests.</p>';
+                return;
+            }
+
+            container.innerHTML = requests.map(req => `
+                <div class="bg-gray-50 border border-yellow-200 rounded-lg p-4 space-y-2">
+                    <p class="font-semibold text-gray-800">${req.patient_name}</p>
+                    <p class="text-xs text-secondary-gray">Requested: ${req.requested_date} at ${formatTime(req.requested_time)}</p>
+                    <p class="text-xs text-secondary-gray">Reason: ${req.symptoms.substring(0, 50)}...</p>
+                    <div class="flex space-x-2 mt-2">
+                        <button onclick="openAcceptModal('${req.id}', '${req.patient_name}', '${req.requested_date}', '${req.requested_time}')"
+                            class="flex-1 bg-green-500 text-white hover:bg-green-600 transition-colors py-1 px-2 rounded-lg text-xs font-semibold">
+                            Accept
+                        </button>
+                        <button onclick="rejectAppointment('${req.id}')"
+                            class="flex-1 bg-red-500 text-white hover:bg-red-600 transition-colors py-1 px-2 rounded-lg text-xs font-semibold">
+                            Reject
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function openAcceptModal(id, name, date, time) {
+            document.getElementById('accept-appointment-id').value = id;
+            document.getElementById('patient-name-info').textContent = `Patient: ${name}`;
+            document.getElementById('requested-time-info').textContent = `Requested: ${date} at ${formatTime(time)}`;
+            
+            // Set default scheduled time to current time
+            document.getElementById('scheduled-time').value = new Date().toISOString().substring(0, 16);
+            
+            openModal('acceptance-modal');
+        }
+
+        document.getElementById('acceptance-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const appointment_id = document.getElementById('accept-appointment-id').value;
+            const scheduled_time = document.getElementById('scheduled-time').value;
+            const consultation_fee = parseFloat(document.getElementById('consultation-fee').value);
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/doctor/accept_appointment`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ appointment_id, scheduled_time, consultation_fee })
+                });
+
+                if (response.ok) {
+                    console.log('Accepted appointment.');
+                    closeModal('acceptance-modal');
+                    loadPendingAppointments(); // Refresh pending list
+                    loadAppointments(); // Refresh scheduled list
+                } else {
+                    const result = await response.json();
+                    console.error('Acceptance failed:', result.error);
+                }
+            } catch (error) {
+                console.error('Network error during acceptance:', error);
+            }
+        });
+        
+        async function rejectAppointment(id) {
+             if (!confirm('Are you sure you want to reject this appointment request?')) {
+                return;
+            }
+            try {
+                const response = await fetch(`${API_BASE_URL}/doctor/reject_appointment`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ appointment_id: id })
+                });
+
+                if (response.ok) {
+                    console.log('Rejected appointment.');
+                    loadPendingAppointments(); 
+                } else {
+                    const result = await response.json();
+                    console.error('Rejection failed:', result.error);
+                }
+            } catch (error) {
+                console.error('Network error during rejection:', error);
+            }
+        }
+
+
+        // --- SCHEDULED APPOINTMENTS LOGIC (Consultation) ---
+
+        async function loadAppointments() {
+            const date = document.getElementById('appointment-date').value;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/appointments/doctor/${currentUser.id}?date=${date}`);
+                const appointments = await response.json();
+                
+                if (response.ok) {
+                    renderScheduledAppointments(appointments);
+                } else {
+                    console.error('Failed to load scheduled appointments');
+                }
+            } catch (error) {
+                console.error('Network error. Please check if the server is running.', error);
+            }
+        }
+
+        function renderScheduledAppointments(appointments) {
+            const select = document.getElementById('arrived-patient-select');
+            const scheduled = appointments.filter(a => a.status === 'scheduled');
+            const completed = appointments.filter(a => a.status === 'completed');
+
+            document.getElementById('scheduled-count').textContent = scheduled.length;
+            document.getElementById('completed-count').textContent = completed.length;
+            
+            select.innerHTML = '<option value="">--- Select Patient Name ---</option>';
+            
+            if (scheduled.length === 0) {
+                select.innerHTML = '<option value="">No scheduled patients for this date</option>';
+            }
+
+            // Sort by time
+            scheduled.sort((a, b) => a.scheduled_time.localeCompare(b.scheduled_time));
+
+            scheduled.forEach(apt => {
+                const option = document.createElement('option');
+                option.value = apt.id;
+                option.textContent = `${apt.patient_name} (${formatTime(apt.scheduled_time.substring(11, 16))})`;
+                option.setAttribute('data-patient-id', apt.patient_id);
+                select.appendChild(option);
+            });
+            
+            toggleConsultationButton();
+        }
+
+        function toggleConsultationButton() {
+            const select = document.getElementById('arrived-patient-select');
+            const button = document.getElementById('start-consultation-btn');
+            const selectedOption = select.options[select.selectedIndex];
+            
+            if (selectedOption.value) {
+                currentAppointmentId = selectedOption.value;
+                currentPatientId = selectedOption.getAttribute('data-patient-id');
+                button.disabled = false;
+            } else {
+                currentAppointmentId = null;
+                currentPatientId = null;
+                button.disabled = true;
+            }
+        }
+        
+        async function startConsultation() {
+            if (!currentAppointmentId || !currentPatientId) {
+                console.error("No patient selected.");
+                return;
+            }
+            
+            // 1. Reset Modal Inputs
+            document.getElementById('diagnosis').value = '';
+            document.getElementById('medicine-rows').innerHTML = '';
+            document.getElementById('report-requests').innerHTML = '';
+            addMedicineRow(); // Add one empty row initially
+            
+            // 2. Fetch Patient History
+            try {
+                const response = await fetch(`${API_BASE_URL}/doctor/patient_history/${currentPatientId}`);
+                const history = await response.json();
+                
+                if (response.ok) {
+                    renderPatientHistory(history);
+                    openModal('consultation-modal');
+                } else {
+                    console.error('Failed to load patient history:', history.error);
+                }
+            } catch (error) {
+                console.error('Network error fetching history:', error);
+            }
+        }
+        
+        function renderPatientHistory(history) {
+            // Patient Details Card
+            document.getElementById('current-patient-name').textContent = history.full_name;
+            document.getElementById('current-patient-info').innerHTML = `
+                Email: ${history.email} | Phone: ${history.phone || 'N/A'}<br>
+                Age: ${history.age || 'N/A'} | Gender: ${history.gender || 'N/A'}<br>
+                Location: ${history.city}, ${history.state || 'N/A'}
+            `;
+            
+            // Past Appointments
+            const pastAppList = document.getElementById('past-appointments-list');
+            if (history.past_appointments.length > 0) {
+                pastAppList.innerHTML = history.past_appointments.map(app => `
+                    <div class="border-b pb-1">
+                        <p class="font-medium">${formatDateTime(app.scheduled_time)}</p>
+                        <p>Diagnosis: ${app.diagnosis || 'N/A'}</p>
+                    </div>
+                `).join('');
+            } else {
+                pastAppList.textContent = 'No past completed consultations found.';
+            }
+
+            // Existing Prescriptions
+            const prescriptionList = document.getElementById('prescriptions-list');
+            if (history.prescriptions.length > 0) {
+                prescriptionList.innerHTML = history.prescriptions.map(p => `
+                    <div class="border-b pb-1">
+                        <p class="font-medium text-green-700">${p.medicine_name} (${p.dosage})</p>
+                        <p>Schedule: ${p.frequency}, ${p.timing}</p>
+                        <p>Prescribed by Dr. ${p.doctor_name} on ${formatDateTime(p.scheduled_time)}</p>
+                    </div>
+                `).join('');
+            } else {
+                prescriptionList.textContent = 'No existing prescriptions.';
+            }
+
+            // Pending Reports
+            const pendingReportsList = document.getElementById('pending-reports-list');
+            if (history.pending_reports.length > 0) {
+                pendingReportsList.innerHTML = history.pending_reports.map(r => `
+                    <div class="border-b pb-1">
+                        <p class="font-medium text-red-700">${r.report_name} (${r.report_type})</p>
+                        <p>Status: ${getStatusText(r.status)} | Due: ${r.due_date || 'N/A'}</p>
+                    </div>
+                `).join('');
+            } else {
+                pendingReportsList.textContent = 'No pending reports.';
+            }
+        }
+        
+        // --- Consultation Form Handlers (Excel-like) ---
+
+        function addMedicineRow() {
+            const timestamp = Date.now();
+            const row = document.createElement('tr');
+            row.className = 'medicine-row text-sm';
+            row.setAttribute('data-id', timestamp);
+            
+            row.innerHTML = `
+                <td class="p-2"><input type="text" name="name" placeholder="Medicine Name" class="w-full px-2 py-1 border border-gray-200 rounded-md text-sm"></td>
+                <td class="p-2"><input type="text" name="dosage" placeholder="20mg, 1 tablet" class="w-full px-2 py-1 border border-gray-200 rounded-md text-sm"></td>
+                <td class="p-2">
+                    <select name="frequency" class="w-full px-2 py-1 border border-gray-200 rounded-md text-sm">
+                        <option value="Once daily">Once daily</option>
+                        <option value="Twice daily">Twice daily</option>
+                        <option value="3 times daily" selected>3 times daily</option>
+                        <option value="4 times daily">4 times daily</option>
+                        <option value="As needed">As needed</option>
+                    </select>
+                </td>
+                <td class="p-2">
+                    <select name="timing" class="w-full px-2 py-1 border border-gray-200 rounded-md text-sm">
+                        <option value="After Meal">After Meal</option>
+                        <option value="Before Meal">Before Meal</option>
+                        <option value="Before Bed">Before Bed</option>
+                        <option value="Empty Stomach">Empty Stomach</option>
+                    </select>
+                </td>
+                <td class="p-2"><input type="text" name="duration" placeholder="5 days, 1 week" class="w-full px-2 py-1 border border-gray-200 rounded-md text-sm"></td>
+                <td class="p-2"><input type="text" name="instructions" placeholder="Max 7 days" class="w-full px-2 py-1 border border-gray-200 rounded-md text-sm"></td>
+                <td class="p-2 text-center">
+                    <button type="button" onclick="removeRow('medicine-rows', ${timestamp})" class="text-red-500 hover:text-red-700 transition" title="Remove Medicine">
+                        <svg class="h-5 w-5 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </td>
+            `;
+            document.getElementById('medicine-rows').appendChild(row);
+        }
+
+        function addReportRequest() {
+            const timestamp = Date.now();
+            const container = document.getElementById('report-requests');
+            const div = document.createElement('div');
+            div.className = 'grid grid-cols-1 md:grid-cols-5 gap-3 bg-gray-100 p-3 rounded-md border border-gray-200';
+            div.setAttribute('data-id', timestamp);
+            
+            div.innerHTML = `
+                <div class="col-span-1">
+                    <label class="text-xs text-gray-500 block mb-1">Type *</label>
+                    <select name="report_type" class="w-full px-2 py-1 border border-gray-300 rounded-md text-sm">
+                        <option value="">Select Type</option>
+                        <option value="Blood Test">Blood Test</option>
+                        <option value="X-Ray">X-Ray</option>
+                        <option value="CT Scan">CT Scan</option>
+                        <option value="MRI">MRI</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="col-span-1">
+                    <label class="text-xs text-gray-500 block mb-1">Report Name *</label>
+                    <input type="text" name="report_name" placeholder="e.g., CBC, LFT" class="w-full px-2 py-1 border border-gray-300 rounded-md text-sm">
+                </div>
+                <div class="col-span-1">
+                    <label class="text-xs text-gray-500 block mb-1">Instructions</label>
+                    <input type="text" name="instructions" placeholder="Fasting needed?" class="w-full px-2 py-1 border border-gray-300 rounded-md text-sm">
+                </div>
+                <div class="col-span-1">
+                    <label class="text-xs text-gray-500 block mb-1">Due Date</label>
+                    <input type="date" name="due_date" class="w-full px-2 py-1 border border-gray-300 rounded-md text-sm">
+                </div>
+                <div class="col-span-1 flex items-end">
+                    <button type="button" onclick="removeRow('report-requests', ${timestamp})" class="bg-red-500 text-white hover:bg-red-600 transition py-1 px-3 rounded-md text-sm w-full">
+                        Remove
+                    </button>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+
+        function removeRow(parentId, id) {
+            const parent = document.getElementById(parentId);
+            const row = parent.querySelector(`[data-id="${id}"]`);
+            if (row) {
+                row.remove();
+            }
+        }
+
+        document.getElementById('consultation-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!currentAppointmentId || !currentPatientId) return;
+
+            const diagnosis = document.getElementById('diagnosis').value;
+            if (!diagnosis.trim()) {
+                alert('Diagnosis is mandatory.');
+                return;
+            }
+
+            // Collect Prescriptions
+            const prescriptions = [];
+            document.querySelectorAll('#medicine-rows > tr').forEach(row => {
+                const name = row.querySelector('[name="name"]').value.trim();
+                if (name) {
+                    prescriptions.push({
+                        medicine_name: name,
+                        dosage: row.querySelector('[name="dosage"]').value.trim() || 'As Directed',
+                        frequency: row.querySelector('[name="frequency"]').value,
+                        timing: row.querySelector('[name="timing"]').value,
+                        duration: row.querySelector('[name="duration"]').value.trim() || 'Indefinite',
+                        instructions: row.querySelector('[name="instructions"]').value.trim() || null
+                    });
+                }
+            });
+
+            // Collect Report Requests
+            const reportRequests = [];
+            document.querySelectorAll('#report-requests > div').forEach(div => {
+                const name = div.querySelector('[name="report_name"]').value.trim();
+                const type = div.querySelector('[name="report_type"]').value.trim();
+                
+                if (name && type) {
+                    reportRequests.push({
+                        report_name: name,
+                        report_type: type,
+                        instructions: div.querySelector('[name="instructions"]').value.trim() || null,
+                        due_date: div.querySelector('[name="due_date"]').value || null
+                    });
+                }
+            });
+            
+            const payload = {
+                diagnosis: diagnosis,
+                prescriptions: prescriptions,
+                report_requests: reportRequests
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/appointments/${currentAppointmentId}/consultation`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    alert('Consultation finalized. Records saved successfully!');
+                    closeModal('consultation-modal');
+                    loadAppointments(); // Refresh scheduled list
+                    loadPendingAppointments(); // Just in case
+                } else {
+                    const result = await response.json();
+                    alert('Failed to finalize consultation: ' + (result.error || 'Server error.'));
+                }
+            } catch (error) {
+                alert('Network error. Please try again.');
+            }
+        });
+    </script>
+</body>
+</html>
